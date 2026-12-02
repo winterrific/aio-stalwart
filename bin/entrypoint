@@ -5,7 +5,7 @@ AIO_CONFIG_ENV="/opt/stalwart-mail/etc/aio-config.env"
 STW_CONFIG_JSON="/opt/stalwart-mail/etc/aio.json"
 STW_CONFIG_EXPORT="/opt/stalwart-mail/etc/export.json"
 AIO_LOCK="/opt/stalwart-mail/aio.lock"
-DATA_VERSION="1.2"
+DATA_VERSION="1.3"
 
 # --- Defaults for Environment Variables ---
 : "${SECURE_DATA_AFTER_UPGRADE:=ON}"
@@ -13,7 +13,9 @@ DATA_VERSION="1.2"
 : "${ENSURE_SUBMISSION_PORT_CONFIG:=ON}"
 : "${ENSURE_IMAP_PORT_CONFIG:=ON}"
 : "${ENSURE_WEB_PORT_CONFIG:=ON}"
-: "${ENSURE_HTTP_USE_X_FORWARDED:=ON}"
+: "${ENSURE_DOMAIN_CONFIG:=ON}"
+: "${ENSURE_SYSTEM_CONFIG:=ON}"
+: "${ENSURE_HTTP_USE_X_FORWARDED:=ON}"  ## has no effect if ENSURE_SYSTEM_CONFIG is OFF
 : "${ENSURE_MANAGESIEVE_PORT_CONFIG:=ON}"
 : "${ENSURE_STORAGE_CONFIG:=ON}"
 : "${ENSURE_DIRECTORY_CONFIG:=ON}"
@@ -35,6 +37,8 @@ if [ ! -f "$AIO_CONFIG_ENV" ]; then
   echo 'ENSURE_SUBMISSION_PORT_CONFIG="'${ENSURE_SUBMISSION_PORT_CONFIG}'"' >> "${AIO_CONFIG_ENV}"
   echo 'ENSURE_IMAP_PORT_CONFIG="'${ENSURE_IMAP_PORT_CONFIG}'"' >> "${AIO_CONFIG_ENV}"
   echo 'ENSURE_WEB_PORT_CONFIG="'${ENSURE_WEB_PORT_CONFIG}'"' >> "${AIO_CONFIG_ENV}"
+  echo 'ENSURE_DOMAIN_CONFIG="'${ENSURE_DOMAIN_CONFIG}'"' >> "${AIO_CONFIG_ENV}"
+  echo 'ENSURE_SYSTEM_CONFIG="'${ENSURE_SYSTEM_CONFIG}'"' >> "${AIO_CONFIG_ENV}"
   echo 'ENSURE_HTTP_USE_X_FORWARDED="'${ENSURE_HTTP_USE_X_FORWARDED}'"' >> "${AIO_CONFIG_ENV}"
   echo 'ENSURE_MANAGESIEVE_PORT_CONFIG="'${ENSURE_MANAGESIEVE_PORT_CONFIG}'"' >> "${AIO_CONFIG_ENV}"
   echo 'ENSURE_STORAGE_CONFIG="'${ENSURE_STORAGE_CONFIG}'"' >> "${AIO_CONFIG_ENV}"
@@ -145,6 +149,11 @@ policy = "recommended"
       >&2 echo 'Update permissions for Stalwart v1.2 with Environment variable.'
       echo "$DATA_VERSION" > "$AIO_LOCK"
       export STALWART_UPDATE_ROLE_PERMISSIONS=true
+    elif [ "$(cat "$AIO_LOCK")" = "1.2" ]; then
+      >&2 echo 'Add ENSURE_SYSTEM_CONFIG env to config file.'
+      echo "$DATA_VERSION" > "$AIO_LOCK"
+      echo 'ENSURE_DOMAIN_CONFIG="ON"' >> "${AIO_CONFIG_ENV}"
+      echo 'ENSURE_SYSTEM_CONFIG="ON"' >> "${AIO_CONFIG_ENV}"
     elif [ "$DATA_VERSION" != "$(cat "$AIO_LOCK")" ]; then
       >&2 echo 'Your data is in an old format.'
       >&2 echo 'Make a backup and see https://github.com/winterrific/aio-stalwart#Upgrading'
@@ -199,27 +208,33 @@ fi
 
 ## --- System Settings, Domain and HTTP X-Forwarded ---
 # Setup Domain on first run, skipping for later runs to not destroy other domain-settings
-if [ "$FIRST_RUN" = "ON" ]; then
-  echo "Setup AIO-Domain, since this is the first startup. This will fail if domain already exists."
-  json+="{\"@type\":\"create\",\"object\":\"Domain\",\"value\":{\"aio-domain\":{\"subAddressing\":{\"@type\":\"Enabled\"},\"enable\":true,\"aliases\":{},\"name\":\"$NC_DOMAIN\",\"dnsManagement\":{\"@type\":\"Manual\"},\"dkimManagement\":{\"@type\":\"Automatic\"},\"certificateManagement\":{\"@type\":\"Manual\"}}}}
-  "
-else
-  echo "Update AIO-Domain, since this is not first startup."
-  json+="{\"@type\":\"upsert\",\"object\":\"Domain\",\"value\":{\"aio-domain\":{\"name\":\"$NC_DOMAIN\",\"dkimManagement\":{\"@type\":\"Automatic\"},\"certificateManagement\":{\"@type\":\"Manual\"}}}}
-  "
-fi
-# Update System Settings
-json+="{\"@type\": \"update\", \"object\": \"SystemSettings\", \"value\": { \"defaultHostname\":\"mail.$NC_DOMAIN\", \"defaultDomainId\":\"#aio-domain\""
 
-if [ "$ENSURE_HTTP_USE_X_FORWARDED" = "ON" ]; then
- json+=", \"proxyTrustedNetworks\":{\"127.0.0.0/8\":true,\"::1\":true}"
+if [ "$ENSURE_DOMAIN_CONFIG" = "ON" ]; then
+  if [ "$FIRST_RUN" = "ON" ]; then
+    echo "Setup AIO-Domain, since this is the first startup. This will fail if domain already exists."
+    json+="{\"@type\":\"create\",\"object\":\"Domain\",\"value\":{\"aio-domain\":{\"subAddressing\":{\"@type\":\"Enabled\"},\"enable\":true,\"aliases\":{},\"name\":\"$NC_DOMAIN\",\"dnsManagement\":{\"@type\":\"Manual\"},\"dkimManagement\":{\"@type\":\"Automatic\"},\"certificateManagement\":{\"@type\":\"Manual\"}}}}
+    "
+  else
+    echo "Update AIO-Domain, since this is not first startup."
+    json+="{\"@type\":\"upsert\",\"object\":\"Domain\",\"value\":{\"aio-domain\":{\"name\":\"$NC_DOMAIN\",\"dkimManagement\":{\"@type\":\"Automatic\"},\"certificateManagement\":{\"@type\":\"Manual\"}}}}
+    "
+  fi
 fi
-# Advertise services with default hostname (value: mail.$NC_DOMAIN) and just encrypted (cleartext: false)
-json+=", \"services\":{\"caldav\":{\"cleartext\":false,\"hostname\":\"mail.$NC_DOMAIN\"},\"carddav\":{\"cleartext\":false,\"hostname\":\"mail.$NC_DOMAIN\"},\"imap\":{\"cleartext\":false,\"hostname\":\"mail.$NC_DOMAIN\"},\"jmap\":{\"cleartext\":false,\"hostname\":\"mail.$NC_DOMAIN\"},\"managesieve\":{\"cleartext\":false,\"hostname\":\"mail.$NC_DOMAIN\"},\"smtp\":{\"cleartext\":false,\"hostname\":\"mail.$NC_DOMAIN\"},\"webdav\":{\"cleartext\":false,\"hostname\":\"mail.$NC_DOMAIN\"}}}}
-"
-if [ "$ENSURE_HTTP_USE_X_FORWARDED" = "ON" ]; then
-   json+="{\"@type\": \"update\", \"object\": \"Http\", \"value\": { \"clientIpSource\": \"xForwardedFor\" }}
-   "
+
+# Update System Settings
+if [ "$ENSURE_SYSTEM_CONFIG" = "ON" ]; then
+  json+="{\"@type\": \"update\", \"object\": \"SystemSettings\", \"value\": { \"defaultHostname\":\"mail.$NC_DOMAIN\", \"defaultDomainId\":\"#aio-domain\""
+
+  if [ "$ENSURE_HTTP_USE_X_FORWARDED" = "ON" ]; then
+   json+=", \"proxyTrustedNetworks\":{\"127.0.0.0/8\":true,\"::1\":true}"
+  fi
+  # Advertise services with default hostname (value: mail.$NC_DOMAIN) and just encrypted (cleartext: false)
+  json+=", \"services\":{\"caldav\":{\"cleartext\":false,\"hostname\":\"mail.$NC_DOMAIN\"},\"carddav\":{\"cleartext\":false,\"hostname\":\"mail.$NC_DOMAIN\"},\"imap\":{\"cleartext\":false,\"hostname\":\"mail.$NC_DOMAIN\"},\"jmap\":{\"cleartext\":false,\"hostname\":\"mail.$NC_DOMAIN\"},\"managesieve\":{\"cleartext\":false,\"hostname\":\"mail.$NC_DOMAIN\"},\"smtp\":{\"cleartext\":false,\"hostname\":\"mail.$NC_DOMAIN\"},\"webdav\":{\"cleartext\":false,\"hostname\":\"mail.$NC_DOMAIN\"}}}}
+  "
+  if [ "$ENSURE_HTTP_USE_X_FORWARDED" = "ON" ]; then
+     json+="{\"@type\": \"update\", \"object\": \"Http\", \"value\": { \"clientIpSource\": \"xForwardedFor\" }}
+     "
+  fi
 fi
 
 ## --- TLS Certificate (Auto-Config) ---
