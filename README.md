@@ -48,39 +48,10 @@ Once connected, add another domain, configure your DNS zone and create your user
 
 Additionally, you might want to install and configure [Snappymail](https://apps.nextcloud.com/apps/snappymail) or [Mail](https://apps.nextcloud.com/apps/mail) inside Nextcloud to use your mail accounts for sending and retrieving emails.
 
-### Export Data To Another Instance
+### Import / Export Data To Another Instance
 
-If you want to change Stalwart server, you can export your data by following command:
-
-```shell
-# Stop stalwart container
-docker stop nextcloud-aio-stalwart
-
-# Export the data
-# The server must be stopped, because the RocksDB data store must be at rest.
-docker run --rm -it -v nextcloud_aio_stalwart:/opt/stalwart-mail -v "$LOCATION:/export" --entrypoint /usr/local/bin/stalwart nextcloud_aio_stalwart --config /opt/stalwart-mail/etc/config.json --export /export
-```
-
-Now your data is in the `$LOCATION` folder.
-
-> [!NOTE]
-> Since Stalwart v1.x the binary is `stalwart` (not `stalwart-mail`) and the data store is configured in `config.json`
-(not `config.toml`). An export can only be imported into an empty data store of the same major version (v1.x). See
-also [Upgrading section](#upgrading)
-
-### Import From Exported Data
-
-To import your data to a new Stalwart server for the folder `$LOCATION`, use the following command with:
-
-```shell
-# Stop stalwart container
-docker stop nextcloud-aio-stalwart
-
-# Import the data
-docker run --rm -it -v nextcloud_aio_stalwart:/opt/stalwart-mail -v "$LOCATION:/import" --entrypoint /usr/local/bin/stalwart nextcloud_aio_stalwart --config /opt/stalwart-mail/etc/config.json --import /import
-```
-
-Now your data is imported, go inside your All-In-One panel and restart your container.
+Stalwrt has developed their own tool to bring in or take out data. Please refer to their
+documentation: https://stalw.art/docs/migration/import-export/
 
 ## Common Issues
 
@@ -125,7 +96,11 @@ Then it will automatically configure the ClamAV in the Stalwart mail server.
 
 To configure a custom domain for the mail server, follow these steps:
 
-1. Disable the managed configuration of certificates `AUTO_CONFIG_TLS_CERT`. See [Managed Settings](#managed-settings).
+1. Disable the managed configuration of certificates `AUTO_CONFIG_TLS_CERT` and
+
+- either override the `NC_DOMAIN` variable with adding it to the aio-config.env
+- or configure it inside web-panel and set `ENSURE_SYSTEM_CONFIG`
+  . See [Managed Settings](#managed-settings).
 2. Configure your own reverse proxy. See [Use Your Own Reverse Proxy](#use-your-own-reverse-proxy).
 3. Add your own certificate. See [Stalwart Certificate](https://stalw.art/docs/server/tls/certificates).
 
@@ -184,7 +159,9 @@ docker exec -it nextcloud-aio-stalwart bash -c "nano /opt/stalwart-mail/etc/aio-
 | `ENSURE_FALLBACK_ADMIN_CONFIG`   | Manage fallback admin configuration.<br/>This is the admin account to access the WebAdmin.                                                                                                              | `ON`    |                                                                     |
 | `ENSURE_AIO_CLAMAV_CONFIG`       | Manage ClamAV configuration.<br/>This is used to scan emails for viruses.                                                                                                                               | `ON`    | `https://mail.$NC_DOMAIN` → Settings › MTA › Filters › Milters      |
 | `AUTO_CONFIG_TLS_CERT`           | Manage configuration of TLS certificates from the Caddy community container.<br/>This is used to secure the connection for the mail protocol.                                                           | `ON`    | `https://mail.$NC_DOMAIN` → Settings › TLS › Certificates           |
-| `ENSURE_HTTP_USE_X_FORWARDED`    | Enable Stalwart handling of X-Forwarded headers and trusted network (for reverse proxy setups).                                                                                                         | `ON`    |                                                                     |
+| `ENSURE_SYSTEM_CONFIG`           | Manage configuration of System Settings config, to be updated on each startup. Ensure, that you maintain the correct hosts settings, Stalwart OAuth highly depends on that.                             | `ON`    | `https://mail.$NC_DOMAIN` → Settings › Network > General            |
+| `ENSURE_DOMAIN_CONFIG`           | Manage configuration of NC_DOMAIN settings to be updated on every startup.                                                                                                                              | `ON`    | `https://mail.$NC_DOMAIN` → Management › Domains                    |
+| `ENSURE_HTTP_USE_X_FORWARDED`    | Enable Stalwart handling of X-Forwarded headers and trusted network (for reverse proxy setups). Flag has no effect if SYSTEM_SETTINGS is OFF.                                                           | `ON`    |                                                                     |
 | `RECOVERY_ADMIN`                 | Enable recovery admin. Default is "ON".<br/>It is highly recommended to configure an Admin User in the Management Interface and put the ENV to "OFF".                                                   | `ON`    |                                                                     |
 | `LOG_LEVEL`                      | Manage the log-level for logging of stalwart to file and stdout.                                                                                                                                        | `info`  |                                                                     |
 | `ENSURE_DNSSEC_VALIDATE`         | The setup script check on startup, if the local DNS resolver supports DNSSEC validation. If not, Quad9 is configured as DNS resolver for stalwart. This is needed to ensure that DANE Support can work. | `ON`    | `https://mail.$NC_DOMAIN` → Settings › Network › DNS › DNS Resolver |
@@ -215,24 +192,12 @@ To avoid any loss of data, Stalwart will not launch.
 > [!CAUTION]
 > Before each update, remember to make a backup.
 
-### Upgrading from v1.0.x to v1.1.x
+### Upgrading from v1.0.x to v1.x
 
-Upgrades within v1.x (e.g. from v1.0.x to v1.1.1, which this container currently ships) are in-place: the on-disk
+Upgrades within v1.x (e.g. from v1.0.x to v1.1.1) are in-place: the on-disk
 data format did not change, the data version lock stays at `1.0` and no migration is needed. Simply update the
 container in the Nextcloud All-In-One panel and restart it.
 
-Note the following changes of the v1.1.x releases (see the
-[release notes](https://github.com/stalwartlabs/stalwart/releases)):
-
-- **v1.1.0** added passkeys (WebAuthn) for accounts in the internal directory. Default roles created by an earlier
-  version do not include the new `sysPasskey*` permissions. The container sets
-  `STALWART_UPDATE_ROLE_PERMISSIONS=true` automatically once after the v0.16 → v1.0 migration, which adds the missing
-  permissions on the next start. If you were already on v1.0.x, add the permissions manually using the recovery
-  administrator or restart the server once with the environment variable `STALWART_UPDATE_ROLE_PERMISSIONS=true`, then
-  remove the variable again.
-- **v1.1.1** moved masked email addresses into the open-source edition and changed the Netcup DNS provider to the
-  key-only CloudDNS REST API: existing Netcup entries need the CloudDNS API key in the new `apiKey` field after the
-  upgrade. Additionally, v1.1.1 contains many MTA, JMAP, IMAP, Sieve, calendar and WebDAV fixes.
 
 ### Upgrading from 0.16.27 to v1.x
 
