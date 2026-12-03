@@ -52,7 +52,56 @@ if [ ! -f "$AIO_CONFIG_ENV" ]; then
   echo 'RECOVERY_ADMIN="'${RECOVERY_ADMIN}'"' >> "${AIO_CONFIG_ENV}"
   echo 'LOG_LEVEL="'${LOG_LEVEL}'"' >> "${AIO_CONFIG_ENV}"
 fi
-source "$AIO_CONFIG_ENV"
+
+# Print key with masked value: keep first and last char, mask the middle
+mask_value() {
+  local v="$1"
+  case "${#v}" in
+    0) echo '<empty>' ;;
+    1|2) echo '**' ;;
+    *) echo "${v:0:1}$(printf '*%.0s' $(seq 1 $((${#v}-2))))${v: -1}" ;;
+  esac
+}
+
+# Load and print the configuration from file
+load_aio_config() {
+  local file="$1" line key value
+  echo "--- Loading ${file} ---"
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in ''|'#'*) continue ;; esac
+    case "$line" in *=*) ;; *) continue ;; esac
+    key="${line%%=*}"; value="${line#*=}"
+
+    # key must be a valid shell identifier
+    case "$key" in
+      *[!A-Za-z0-9_]*|[0-9]*|'')
+      >&2 echo "  ${key:+${key}}<skipped: invalid key>"
+      continue ;;
+    esac
+
+    # strip one pair of surrounding double quotes
+    if [ "${#value}" -ge 2 ] && [ "${value:0:1}" = '"' ] && [ "${value: -1}" = '"' ]; then
+      value="${value:1:${#value}-2}"
+    fi
+
+    # value must be inert data after unquoting
+    case "$value" in
+      *[\"\'\$\`\;\&\|\>\<\(\)]*)
+        >&2 echo "  ${key}=<rejected: unsafe value>, skipping"
+        continue ;;
+    esac
+
+    # Export and print the ENVs (apply a mask if it might be a secret)
+    export "$key=$value"
+    case "|$value|" in
+      *'|ON|'*|*'|OFF|'*|*'|info|'*|*'|debug|'*|*'|trace|'*) echo "  ${key}=${value}" ;;
+      *) echo "  ${key}=$(mask_value "$value")" ;;
+    esac
+  done < "$file"
+  echo "------------------------------"
+}
+
+load_aio_config "$AIO_CONFIG_ENV"
 
 # check if config.json is already created, else create it with rocksdb
 # when upgrading from v15.x this file is missing, same for new setups
