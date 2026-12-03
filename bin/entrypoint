@@ -52,6 +52,7 @@ if [ ! -f "$AIO_CONFIG_ENV" ]; then
   echo 'RECOVERY_ADMIN="'${RECOVERY_ADMIN}'"' >> "${AIO_CONFIG_ENV}"
   echo 'LOG_LEVEL="'${LOG_LEVEL}'"' >> "${AIO_CONFIG_ENV}"
 fi
+
 # Print key with masked value: keep first and last char, mask the middle
 mask_value() {
   local v="$1"
@@ -73,7 +74,9 @@ load_aio_config() {
 
     # key must be a valid shell identifier
     case "$key" in
-      *[!A-Za-z0-9_]*|[0-9]*|'') continue ;;
+      *[!A-Za-z0-9_]*|[0-9]*|'')
+      >&2 echo "  ${key:+${key}}<skipped: invalid key>"
+      continue ;;
     esac
 
     # strip one pair of surrounding double quotes
