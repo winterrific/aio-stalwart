@@ -52,7 +52,17 @@ if [ ! -f "$AIO_CONFIG_ENV" ]; then
   echo 'RECOVERY_ADMIN="'${RECOVERY_ADMIN}'"' >> "${AIO_CONFIG_ENV}"
   echo 'LOG_LEVEL="'${LOG_LEVEL}'"' >> "${AIO_CONFIG_ENV}"
 fi
+# Print key with masked value: keep first and last char, mask the middle
+mask_value() {
+  local v="$1"
+  case "${#v}" in
+    0) echo '<empty>' ;;
+    1|2) echo '**' ;;
+    *) echo "${v:0:1}$(printf '*%.0s' $(seq 1 $((${#v}-2))))${v: -1}" ;;
+  esac
+}
 
+# Load and print the configuration from file
 load_aio_config() {
   local file="$1" line key value
   echo "--- Loading ${file} ---"
@@ -78,9 +88,12 @@ load_aio_config() {
         continue ;;
     esac
 
-    # Print and export the ENVs
+    # Export and print the ENVs (apply a mask if it might be a secret)
     export "$key=$value"
-    echo "  ${key}=${value}"
+    case "|$value|" in
+      *'|ON|'*|*'|OFF|'*|*'|info|'*|*'|debug|'*|*'|trace|'*) echo "  ${key}=${value}" ;;
+      *) echo "  ${key}=$(mask_value "$value")" ;;
+    esac
   done < "$file"
   echo "------------------------------"
 }
