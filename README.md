@@ -33,7 +33,7 @@ This container is used in [Nextcloud All-In-One](https://github.com/nextcloud/al
 >
 > Stalwart is an Open-Source collaboration server calling itself ready for use
 > in Enterprises. It shall be used as mail server in the Nextcloud All-In-One setup. With this container I do operate my
-> own mail sever in combination with Nextcloud All-In-One and Caddy community container as a reverse proxy. Before each
+> own mail server in combination with Nextcloud All-In-One and Caddy community container as a reverse proxy. Before each
 > release I test the setup in this combination to the best of my knowledge.
 >
 > This container offers a lot of configuration options which you can make use of. Like bringing your own TLS certificate
