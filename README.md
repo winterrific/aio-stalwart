@@ -10,9 +10,36 @@
 > If you have any suggestions, questions, or want to report a
 > bug, [open an issue](https://github.com/winterrific/aio-stalwart/issues)!
 
+> [!IMPORTANT]
+> Recent guidance from national cybersecurity bodies (e.g., the German BSI's Technical Guideline TR-02102-1, version
+> 2026-01, which calls for RSA moduli of at least 3000 bits, and ANSSI, which recommends 3072-bit RSA now) has tightened
+> the requirements for RSA key lengths. RSA keys of 2048 bits are increasingly considered insufficient for new
+deployments.
+> The RSA key size can now be configured in our system. I recommend making use of this configuration and setting RSA
+> keys
+> to at least 3072 bits for all new certificates and key pairs, in line with the current national recommendations.
+>
+> You can now configure the RSA key size per Domain in `Management -> Domains -> DKIM -> RSA key size`. Stalwart will
+> issue
+> the RSA key of the configured size with the next rotation of the DKIM key. The rotation schedule can be configured
+> right underneath.
+
 # Stalwart Community Container for Nextcloud All-In-One
 
 This container is used in [Nextcloud All-In-One](https://github.com/nextcloud/all-in-one/tree/main/community-containers/stalwart) to provide a mail server. It works with the [Caddy community container](https://github.com/nextcloud/all-in-one/tree/main/community-containers/caddy) as a reverse proxy.
+
+> [!NOTE]
+> What you can expect from this container:
+>
+> Stalwart is an Open-Source collaboration server calling itself ready for use
+> in Enterprises. It shall be used as mail server in the Nextcloud All-In-One setup. With this container I do operate my
+> own mail server in combination with Nextcloud All-In-One and Caddy community container as a reverse proxy. Before each
+> release I test the setup in this combination to the best of my knowledge.
+>
+> This container offers a lot of configuration options which you can make use of. Like bringing your own TLS certificate
+> or deactivate literally any of the configurations which are written for the AIO integration. Those settings are
+> well tested, however I do not use them in production so I cannot guarantee their functionality in your setup and
+> need to rely on you opening an issue if you encounter any problems.
 
 ## Features
 
