@@ -36,9 +36,9 @@ This container is used in [Nextcloud All-In-One](https://github.com/nextcloud/al
 > own mail sever in combination with Nextcloud All-In-One and Caddy community container as a reverse proxy. Before each
 > release I test the setup in this combination to the best of my knowledge.
 >
-> This container offers a lot of configuration options which you can make use of. Like brining your own TLS certificate
+> This container offers a lot of configuration options which you can make use of. Like bringing your own TLS certificate
 > or deactivate literally any of the configurations which are written for the AIO integration. Those settings are
-> well tested, however I do not use them in production so I cannot gurantee their functionality in your setup and
+> well tested, however I do not use them in production so I cannot guarantee their functionality in your setup and
 > need to rely on you opening an issue if you encounter any problems.
 
 ## Features
