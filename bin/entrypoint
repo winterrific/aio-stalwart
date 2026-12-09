@@ -199,10 +199,11 @@ policy = "recommended"
       echo "$DATA_VERSION" > "$AIO_LOCK"
       export STALWART_UPDATE_ROLE_PERMISSIONS=true
     elif [ "$(cat "$AIO_LOCK")" = "1.2" ]; then
-      >&2 echo 'Add ENSURE_SYSTEM_CONFIG env to config file.'
+      >&2 echo 'Add ENSURE_SYSTEM_CONFIG env to config file and update permissions'
       echo "$DATA_VERSION" > "$AIO_LOCK"
       echo 'ENSURE_DOMAIN_CONFIG="ON"' >> "${AIO_CONFIG_ENV}"
       echo 'ENSURE_SYSTEM_CONFIG="ON"' >> "${AIO_CONFIG_ENV}"
+      export STALWART_UPDATE_ROLE_PERMISSIONS=true
     elif [ "$(cat "$AIO_LOCK")" = "1.3" ]; then
       >&2 echo 'Update permissions for Stalwart v1.2.4 with Environment variable.'
       echo "$DATA_VERSION" > "$AIO_LOCK"
