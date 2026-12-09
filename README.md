@@ -219,12 +219,12 @@ To avoid any loss of data, Stalwart will not launch.
 > [!CAUTION]
 > Before each update, remember to make a backup.
 
-### Upgrading from v1.0.x to v1.x
+### Cleanup with aio-stalwart v1.6 release
 
-Upgrades within v1.x (e.g. from v1.0.x to v1.1.1) are in-place: the on-disk
-data format did not change, the data version lock stays at `1.0` and no migration is needed. Simply update the
-container in the Nextcloud All-In-One panel and restart it.
-
+Up to the aio-stalwart v1.5.x release, the v0.16 and v1.0 migration path and binaries were kept. For maintenance and
+and security reasons, these binaries have been removed from the container. This reduces the attack surface and improves
+the overall security of the container. If you didn't do the migration to v0.16 or v1.x of stalwart, please run an older
+container version first, perform the migration and then update to the latest version.
 
 ### Upgrading from 0.16.27 to v1.x
 
