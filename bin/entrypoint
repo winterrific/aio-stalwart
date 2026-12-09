@@ -194,10 +194,14 @@ policy = "recommended"
       mv -f /opt/stalwart-mail/etc/config_1.json /opt/stalwart-mail/etc/config.json
       echo "$DATA_VERSION" > "$AIO_LOCK"
       export STALWART_UPDATE_ROLE_PERMISSIONS=true
+      echo 'ENSURE_DOMAIN_CONFIG="ON"' >> "${AIO_CONFIG_ENV}"
+      echo 'ENSURE_SYSTEM_CONFIG="ON"' >> "${AIO_CONFIG_ENV}"
     elif [ "$(cat "$AIO_LOCK")" = "1.0" ]; then
       >&2 echo 'Update permissions for Stalwart v1.2 with Environment variable.'
       echo "$DATA_VERSION" > "$AIO_LOCK"
       export STALWART_UPDATE_ROLE_PERMISSIONS=true
+      echo 'ENSURE_DOMAIN_CONFIG="ON"' >> "${AIO_CONFIG_ENV}"
+      echo 'ENSURE_SYSTEM_CONFIG="ON"' >> "${AIO_CONFIG_ENV}"
     elif [ "$(cat "$AIO_LOCK")" = "1.2" ]; then
       >&2 echo 'Add ENSURE_SYSTEM_CONFIG env to config file and update permissions'
       echo "$DATA_VERSION" > "$AIO_LOCK"
