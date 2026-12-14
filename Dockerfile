@@ -19,15 +19,8 @@ USER root
 
 # Install curl for heathcheck
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl=8.14.1-2+deb13u7 bind9-dnsutils=1:9.20.30-1~deb13u1 xz-utils=5.8.1-1+deb13u2\
+    && apt-get install -y --no-install-recommends curl=8.14.1-2+deb13u7 bind9-dnsutils=1:9.20.30-1~deb13u1 \
     && rm -rf /var/lib/apt/lists/*
-
-RUN set -o pipefail && \
-    curl --proto '=https' --tlsv1.2 -LsSf https://github.com/stalwartlabs/stalwart-migrate/releases/download/v1.1.0/stalwart-migrate-installer.sh \
-    -o ./stalwart-migrate-installer.sh \
-    && printf '%s\n' 'af00c46f7838ef6ad1314bda1331129d6c8fc1d8ae12de11bfd71ad27a66e7af  ./stalwart-migrate-installer.sh' | sha256sum --check - \
-    && sh ./stalwart-migrate-installer.sh --version 1.1.0 \
-    && rm ./stalwart-migrate-installer.sh
 
 EXPOSE 10003
 
