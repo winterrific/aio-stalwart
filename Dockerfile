@@ -8,7 +8,7 @@ RUN git checkout v2.0.1 && \
 
 # Build mail server docker container
 # From https://github.com/stalwartlabs/mail-server/blob/main/Dockerfile
-FROM ghcr.io/stalwartlabs/stalwart:v1.2.4@sha256:df7bab393cf4cf35c66358cec777d8329049b523ec0a3846f79741f9136b4518
+FROM ghcr.io/stalwartlabs/stalwart:v1.3.0@sha256:cacbe5805cbf152002b1824421062b068e3940f5a55f329545f6caf078190f65
 
 # Copy local binaries and stalwart-cli
 COPY --chmod=775 bin/* /usr/local/bin/
