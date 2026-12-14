@@ -4,7 +4,7 @@
 AIO_CONFIG_ENV="/opt/stalwart-mail/etc/aio-config.env"
 STW_CONFIG_JSON="/opt/stalwart-mail/etc/aio.json"
 AIO_LOCK="/opt/stalwart-mail/aio.lock"
-DATA_VERSION="1.4"
+DATA_VERSION="1.5"
 
 # --- Defaults for Environment Variables ---
 : "${SECURE_DATA_AFTER_UPGRADE:=ON}"
@@ -121,8 +121,11 @@ fi
 # Default for setup is create the entries
 if [ "$SECURE_DATA_AFTER_UPGRADE" != "OFF" ]; then
   if [ -f "$AIO_LOCK" ]; then
-    if [ "$(cat "$AIO_LOCK")" = "1.4" ]; then
-      >&2 echo 'You are on the latest Data Version; Cleaning up and Starting Stalwart....'
+    if [ "$(cat "$AIO_LOCK")" = "$DATA_VERSION" ]; then
+      >&2 echo 'You are on the latest Data Version; Starting Stalwart....'
+    elif [ "$(cat "$AIO_LOCK")" = "1.4" ]; then
+      echo "$DATA_VERSION" > "$AIO_LOCK"
+      export STALWART_UPDATE_ROLE_PERMISSIONS=true
     elif [ "$DATA_VERSION" != "$(cat "$AIO_LOCK")" ]; then
       >&2 echo 'Your data is in an old format.'
       >&2 echo 'Make a backup and see https://github.com/winterrific/aio-stalwart#Upgrading'
