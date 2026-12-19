@@ -3,7 +3,7 @@ FROM rust:1.100.1@sha256:df62ac7989cb1de3fe91497ed50fdb5148534baafcb75bdabef0a5f
 WORKDIR /app
 RUN git clone https://github.com/stalwartlabs/cli.git
 WORKDIR /app/cli
-RUN git checkout v2.0.1 && \
+RUN git checkout v2.0.2 && \
     cargo build --release --locked
 
 # Build mail server docker container
