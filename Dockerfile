@@ -1,10 +1,10 @@
 # Build stalwart-cli first to bundle it with the server
 FROM rust:1.100.1@sha256:df62ac7989cb1de3fe91497ed50fdb5148534baafcb75bdabef0a5f7b965f7a2 AS builder
 WORKDIR /app
-RUN git clone https://github.com/stalwartlabs/cli.git
+RUN git clone https://github.com/stalwartlabs/cli.git && \
+    git -C cli checkout v2.0.2
 WORKDIR /app/cli
-RUN git checkout v2.0.2 && \
-    cargo build --release --locked
+RUN cargo build --release --locked
 
 # Build mail server docker container
 # From https://github.com/stalwartlabs/mail-server/blob/main/Dockerfile
