@@ -14,6 +14,7 @@ RUN apt-get update \
 COPY --chmod=775 bin/* /usr/local/bin/
 
 # Download the matching prebuilt stalwart-cli binary
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ARG TARGETARCH
 ARG STALWART_CLI_VERSION=v2.0.2
 ARG STALWART_CLI_SHA256_AARCH64=66b9129d36288396934a5296b49c595280e91dd1d323100f205e26bc21fbf51c
