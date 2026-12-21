@@ -43,4 +43,4 @@ CMD ["/usr/local/bin/stalwart", "--config", "/opt/stalwart-mail/etc/config.json"
 LABEL org.label-schema.vendor="Nextcloud"
 LABEL org.opencontainers.image.source=https://github.com/winterrific/aio-stalwart
 LABEL org.opencontainers.image.description="Stalwart community container for Nextcloud-AIO."
-LABEL org.opencontainers.image.licenses=AGPLv3
+LABEL org.opencontainers.image.licenses=AGPL-3.0-only
