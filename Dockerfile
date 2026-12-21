@@ -1,26 +1,34 @@
-# Build stalwart-cli first to bundle it with the server
-FROM rust:1.100.1@sha256:df62ac7989cb1de3fe91497ed50fdb5148534baafcb75bdabef0a5f7b965f7a2 AS builder
-WORKDIR /app
-RUN git clone https://github.com/stalwartlabs/cli.git && \
-    git -C cli checkout v2.0.2
-WORKDIR /app/cli
-RUN cargo build --release --locked
-
 # Build mail server docker container
 # From https://github.com/stalwartlabs/mail-server/blob/main/Dockerfile
 FROM ghcr.io/stalwartlabs/stalwart:v1.3.1@sha256:da0483a0799aee8ceba5233e85c89ca7aff26ad07c4b14aeab4c56a2e37d402a
-
-# Copy local binaries and stalwart-cli
-COPY --chmod=775 bin/* /usr/local/bin/
-COPY --chmod=775 --from=builder /app/cli/target/release/stalwart-cli /usr/local/bin/
 
 # Switch user to root; needed for AIO to work due to additional package and reading certificates from caddy
 USER root
 
 # Install curl for heathcheck
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl=8.14.1-2+deb13u7 bind9-dnsutils=1:9.20.30-1~deb13u1 \
+    && apt-get install -y --no-install-recommends curl=8.14.1-2+deb13u7 bind9-dnsutils=1:9.20.30-1~deb13u1 xz-utils=5.8.1-1+deb13u2\
     && rm -rf /var/lib/apt/lists/*
+
+# Copy local binaries and stalwart-cli
+COPY --chmod=775 bin/* /usr/local/bin/
+
+# Download the matching prebuilt stalwart-cli binary
+ARG TARGETARCH
+ARG STALWART_CLI_VERSION=v2.0.2
+ARG STALWART_CLI_SHA256_AARCH64=66b9129d36288396934a5296b49c595280e91dd1d323100f205e26bc21fbf51c
+ARG STALWART_CLI_SHA256_AMD64=71027ee7205085bb88994668fba018866de0620a4185ae758ef25ef405d694d5
+RUN case "${TARGETARCH}" in \
+        arm64) CLI_TUPLE=aarch64-unknown-linux-musl; CLI_SHA=${STALWART_CLI_SHA256_AARCH64} ;; \
+        amd64) CLI_TUPLE=x86_64-unknown-linux-musl;  CLI_SHA=${STALWART_CLI_SHA256_AMD64} ;; \
+        *) echo "unsupported arch ${TARGETARCH}"; exit 1 ;; \
+    esac && \
+    curl -fsSL -o /tmp/stalwart-cli.tar.xz \
+      "https://github.com/stalwartlabs/cli/releases/download/${STALWART_CLI_VERSION}/stalwart-cli-${CLI_TUPLE}.tar.xz" && \
+    echo "${CLI_SHA}  /tmp/stalwart-cli.tar.xz" | sha256sum -c - && \
+    tar -xJf /tmp/stalwart-cli.tar.xz -C /tmp && \
+    install -m 775 /tmp/stalwart-cli-*/stalwart-cli /usr/local/bin/ && \
+    rm -rf /tmp/stalwart-cli*
 
 EXPOSE 10003
 
