@@ -41,3 +41,4 @@ CMD ["/usr/local/bin/stalwart", "--config", "/opt/stalwart-mail/etc/config.json"
 # Needed for Nextcloud AIO so that image cleanup can work. 
 # Unfortunately, this needs to be set in the Dockerfile in order to work.
 LABEL org.label-schema.vendor="Nextcloud"
+LABEL org.opencontainers.image.description="Stalwart community container for Nextcloud-AIO. Find out more under https://github.com/winterrific/aio-stalwart"
