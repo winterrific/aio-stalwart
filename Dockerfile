@@ -2,6 +2,14 @@
 # From https://github.com/stalwartlabs/mail-server/blob/main/Dockerfile
 FROM ghcr.io/stalwartlabs/stalwart:v1.3.1@sha256:da0483a0799aee8ceba5233e85c89ca7aff26ad07c4b14aeab4c56a2e37d402a
 
+# Switch user to root; needed for AIO to work due to additional package and reading certificates from caddy
+USER root
+
+# Install curl for heathcheck
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl=8.14.1-2+deb13u7 bind9-dnsutils=1:9.20.30-1~deb13u1 xz-utils=5.8.1-1+deb13u2\
+    && rm -rf /var/lib/apt/lists/*
+
 # Copy local binaries and stalwart-cli
 COPY --chmod=775 bin/* /usr/local/bin/
 
@@ -21,14 +29,6 @@ RUN case "${TARGETARCH}" in \
     tar -xJf /tmp/stalwart-cli.tar.xz -C /tmp && \
     install -m 775 /tmp/stalwart-cli-*/stalwart-cli /usr/local/bin/ && \
     rm -rf /tmp/stalwart-cli*
-
-# Switch user to root; needed for AIO to work due to additional package and reading certificates from caddy
-USER root
-
-# Install curl for heathcheck
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl=8.14.1-2+deb13u7 bind9-dnsutils=1:9.20.30-1~deb13u1 \
-    && rm -rf /var/lib/apt/lists/*
 
 EXPOSE 10003
 
